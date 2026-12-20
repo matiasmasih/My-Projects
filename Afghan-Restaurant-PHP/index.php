@@ -6,8 +6,6 @@ require_once __DIR__ . '/includes/header.php';
 
 $lang = current_language();
 
-// DEBUG — remove after fixing
-echo "<!-- DEBUG: current_currency=" . ($current_currency ?? 'NULL') . " symbol=" . ($currency_symbol ?? 'NULL') . " -->\n";
 
 // Helper: pick translated field with English fallback
 function pick_lang(array $row, string $field, string $lang): string {
