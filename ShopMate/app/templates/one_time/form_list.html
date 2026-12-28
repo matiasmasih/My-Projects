@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('create_new_list') }} - ShopMate{% endblock %}
+
+{% block content %}
+<div class="page-banner banner-onetime">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('create_new_list') }}</h1>
+      <p>{{ t('one_time_subtitle') }}</p>
+    </div>
+    <span class="page-banner-icon">📝</span>
+  </div>
+</div>
+
+<div class="modern-form-wrap">
+  <form method="post" class="modern-form">
+    {{ form.hidden_tag() }}
+
+    <div class="modern-form-group full-width">
+      <label class="modern-label">{{ t('list_title') }}</label>
+      {{ form.title(class="modern-input", placeholder=t('list_title')) }}
+      {% for e in form.title.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+    </div>
+
+    <div class="modern-form-group full-width">
+      <label class="modern-label">💰 {{ t('budget') }} <span style="font-weight: 400; color: var(--text-muted);">({{ t('optional') }})</span></label>
+      {{ form.budget(class="modern-input", placeholder="50.00") }}
+      {% for e in form.budget.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+    </div>
+
+    <div class="modern-form-actions">
+      <a href="{{ url_for('one_time.index') }}" class="btn btn-ghost">{{ t('cancel') }}</a>
+      <button type="submit" class="btn btn-primary">{{ t('create_list') }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

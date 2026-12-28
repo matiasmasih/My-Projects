@@ -1,0 +1,361 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ lst.title }} - ShopMate{% endblock %}
+
+{% block content %}
+
+  <!-- ============ Banner ============ -->
+  <div class="page-banner banner-onetime">
+    <div class="page-banner-content">
+
+      <div class="page-banner-text">
+        <h1>{{ translate_title(lst.title, current_user.language) }}</h1>
+        <p style="font-size: 16px; font-weight: 600; margin-top: 8px;">
+          {{ t('status') }}: <span style="text-transform: capitalize;">{{ t(lst.status) }}</span>
+          · {{ t('created') }} {{ lst.created_at.strftime('%d.%m.%Y') }}
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <a href="{{ url_for('one_time.index') }}" class="btn" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; height: 40px; padding: 0 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50px; font-size: 14px; font-weight: 600; text-decoration: none;">
+          {{ t('back_to_lists') }}
+        </a>
+        {% if lst.status == 'active' %}
+        <form method="post" action="{{ url_for('one_time.complete_list', list_id=lst.id) }}" style="display: inline-flex; margin: 0; padding: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn" style="background: var(--success); color: white; border: none; height: 40px; padding: 0 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+            {{ t('complete_list') }}
+          </button>
+        </form>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============ Budget card ============ -->
+  <div style="margin-bottom: 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;">
+
+    {% if budget and budget.state != 'none' %}
+      <!-- Has budget — show progress bar -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+          💰 {{ t('budget') }}
+        </h3>
+        <span style="font-size: 14px; font-weight: 700; color: {% if budget.state == 'over' %}var(--danger){% elif budget.state == 'warning' %}var(--warning){% else %}var(--primary){% endif %};">
+          {{ budget.percent }}%
+        </span>
+      </div>
+
+      <div style="width: 100%; height: 12px; background: var(--bg-soft); border-radius: 10px; overflow: hidden; margin-bottom: 8px;">
+        <div style="height: 100%; width: {{ budget.percent }}%; background: {% if budget.state == 'over' %}var(--danger){% elif budget.state == 'warning' %}var(--warning){% else %}linear-gradient(90deg, #10b981, #34d399){% endif %}; border-radius: 10px; transition: width 0.5s ease;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;">
+       <span>{{ t('spent') }}: <strong style="color: var(--text);">{{ format_price(budget.total, current_user.currency) }}</strong></span>
+       <span>{{ t('budget') }}: <strong style="color: var(--text);">{{ format_price(budget.budget, current_user.currency) }}</strong></span>
+        <span>
+          {% if budget.over %}
+            <strong style="color: var(--danger);">{{ t('over_budget') }}: {{ format_price(-budget.remaining, current_user.currency) }}</strong>
+          {% else %}
+             {{ t('remaining') }}: <strong style="color: var(--success);">{{ format_price(budget.remaining, current_user.currency) }}</strong>
+          {% endif %}
+        </span>
+      </div>
+
+      <details style="margin-top: 12px;">
+        <summary style="cursor: pointer; font-size: 13px; color: var(--primary); font-weight: 600;">✏️ {{ t('edit') }} {{ t('budget') }}</summary>
+        <form method="post" action="{{ url_for('one_time.update_budget', list_id=lst.id) }}" style="display: flex; gap: 8px; margin-top: 8px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="text" name="budget" class="modern-input" placeholder="50.00" style="flex: 1; height: 40px;" value="{{ '%.2f'|format(budget.budget) }}" />
+          <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 13px;">{{ t('save') }}</button>
+        </form>
+      </details>
+
+    {% else %}
+      <!-- No budget — show a form to set it -->
+      <form method="post" action="{{ url_for('one_time.update_budget', list_id=lst.id) }}" style="display: flex; gap: 12px; align-items: flex-end;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div style="flex: 1;">
+          <label style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; display: block;">
+            💰 {{ t('set_budget') }}
+          </label>
+          <input type="text" name="budget" class="modern-input" placeholder="e.g. 50.00" style="height: 44px;" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="height: 44px; padding: 0 24px;">{{ t('save') }}</button>
+      </form>
+    {% endif %}
+
+  </div>
+
+
+  {% if is_owner %}
+  <!-- ============ Share card ============ -->
+  <div style="margin-bottom: 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;">
+    <h3 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+      👨‍👩‍👧 {{ t('share_list') }}
+    </h3>
+    <form method="post" action="{{ url_for('sharing.share_one_time', list_id=lst.id) }}" style="display: flex; gap: 8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="email" name="email" class="modern-input" placeholder="{{ t('share_email') }}" style="flex: 1; height: 44px;" required />
+      <button type="submit" class="btn btn-primary" style="height: 44px; padding: 0 24px;">{{ t('share_button') }}</button>
+    </form>
+    {% if shares %}
+    <div style="margin-top: 14px;">
+      <div style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">{{ t('shared_with') }}</div>
+      {% for share in shares %}
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--border);">
+        <span style="font-size: 14px;">{{ share.full_name }} · {{ share.email }}</span>
+        <form method="post" action="{{ url_for('sharing.unshare_one_time', list_id=lst.id, user_id=share.shared_with_id) }}" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-ghost" style="font-size: 13px;">{{ t('remove_share') }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- ============ Add Item Form ============ -->
+  <div style="margin-bottom: 40px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm); width: 100%; max-width: 100%;">
+    <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 20px; color: var(--text); display: flex; align-items: center; gap: 8px;">
+      <span style="font-size: 24px;">➕</span> {{ t('add_new_item') }}
+    </h2>
+
+    <form method="post" action="{{ url_for('one_time.add_item', list_id=lst.id) }}" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; width: 100%;">
+      {{ form.hidden_tag() }}
+
+      <div class="modern-form-group" style="flex: 2; min-width: 0; margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px; display: block; font-size: 12px; color: var(--text-muted);">{{ t('item_name') }}</label>
+        {{ form.name(class="modern-input", placeholder="...", style="height: 48px; background: var(--bg-soft); border-color: transparent;") }}
+      </div>
+
+      <div class="modern-form-group" style="flex: 1; min-width: 0; margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px; display: block; font-size: 12px; color: var(--text-muted);">{{ t('quantity') }}</label>
+        {{ form.quantity(class="modern-input", step="0.01", style="height: 48px; background: var(--bg-soft); border-color: transparent;") }}
+      </div>
+
+      <div class="modern-form-group" style="flex: 1; min-width: 0; margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px; display: block; font-size: 12px; color: var(--text-muted);">{{ t('unit') }}</label>
+        {{ form.unit(class="modern-input", style="height: 48px; background: var(--bg-soft); border-color: transparent;") }}
+      </div>
+
+      <div class="modern-form-group" style="flex: 1; min-width: 0; margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px; display: block; font-size: 12px; color: var(--text-muted);">{{ t('estimated_price') }}</label>
+        {{ form.estimated_price(class="modern-input", step="0.01", placeholder="0.00", style="height: 48px; background: var(--bg-soft); border-color: transparent;") }}
+      </div>
+
+      <div class="modern-form-group" style="flex: 1.5; min-width: 0; margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px; display: block; font-size: 12px; color: var(--text-muted);">{{ t('category') }}</label>
+        {{ form.category_id(class="modern-input", style="height: 48px; background: var(--bg-soft); border-color: transparent;") }}
+      </div>
+
+      <div class="modern-form-group" style="flex: 1.5; min-width: 0; margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px; display: block; font-size: 12px; color: var(--text-muted);">📷 {{ t('barcode') }}</label>
+        <div style="display:flex; gap:8px;">
+          {{ form.barcode(class="modern-input", placeholder=t('barcode'), style="height: 48px; background: var(--bg-soft); border-color: transparent; flex:1; min-width:0;") }}
+          <button type="button" id="scanBarcodeBtn" class="btn btn-primary" style="height:48px; white-space:nowrap;">📷</button>
+        </div>
+      </div>
+
+      <div style="flex: 0 0 auto; height: 48px; display: flex; align-items: center;">
+        <button type="submit" class="btn btn-primary" style="height: 100%; padding: 0 32px; font-size: 15px; border-radius: 10px; white-space: nowrap; font-weight: 700; letter-spacing: 0.5px; background: linear-gradient(135deg, var(--primary), #8b5cf6); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);">+ {{ t('add') }}</button>
+      </div>
+    </form>
+    <div id="barcodeScanner" style="display:none; margin-top:12px;">
+      <video id="barcodeVideo" autoplay playsinline style="width:100%; max-height:320px; border-radius:12px; background:#000;"></video>
+      <button type="button" id="stopScanBtn" class="btn btn-ghost" style="margin-top:10px;">{{ t('stop_scan') }}</button>
+    </div>
+    <small id="barcodeMessage" style="display:none; color:var(--text-muted); margin-top:8px;"></small>
+  </div>
+
+  <!-- ============ Sort bar ============ -->
+  <div style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 16px;">
+    <form method="get" action="{{ url_for('one_time.view_list', list_id=lst.id) }}" style="display: flex; align-items: center; gap: 0; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 4px 4px 4px 14px;">
+      <span style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-right: 8px; white-space: nowrap;">
+        🔽 {{ t('sort_by') }}
+      </span>
+      <select name="sort" onchange="this.form.submit()" style="background: var(--bg-soft); color: var(--text); border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer; outline: none;">
+        <option value="date"       {% if sort_by == 'date' %}selected{% endif %}>{{ t('sort_date') }}</option>
+        <option value="name"       {% if sort_by == 'name' %}selected{% endif %}>{{ t('sort_name') }}</option>
+        <option value="price_asc"  {% if sort_by == 'price_asc' %}selected{% endif %}>{{ t('sort_price_asc') }}</option>
+        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>{{ t('sort_price_desc') }}</option>
+        <option value="category"   {% if sort_by == 'category' %}selected{% endif %}>{{ t('sort_category') }}</option>
+      </select>
+    </form>
+  </div>
+
+  <!-- ============ Items list ============ -->
+  <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">{{ t('items_in_list') }}</h2>
+
+  {% if items %}
+    <div class="weekly-list">
+      {% for item in items %}
+        <div class="item-row {% if item.is_purchased %}item-done{% endif %}">
+          <label class="check-wrap">
+            <input type="checkbox" class="item-check" data-id="{{ item.id }}" {% if item.is_purchased %}checked{% endif %} />
+            <span class="checkmark"></span>
+          </label>
+          <div class="item-info">
+            <div class="item-name">{{ translate_item(item.name, current_user.language) }}</div>
+            <div class="item-meta">
+              {{ item.quantity }} {{ item.unit }}
+              {% if item.category_name %} · {{ item.category_icon or '📁' }} {{ translate_category(item.category_name, current_user.language) }}{% endif %}
+              {% if item.estimated_price %} · {{ format_price(item.estimated_price, current_user.currency) }}{% endif %}
+            </div>
+          </div>
+          <div class="item-actions">
+            <form method="post" action="{{ url_for('one_time.delete_item', list_id=lst.id, item_id=item.id) }}" style="display:inline;" onsubmit="return confirm('{{ t('delete') }}?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn-icon" title="{{ t('delete') }}">🗑️</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🛒</div>
+      <h2>{{ t('no_items') }}</h2>
+    </div>
+  {% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    var CSRF_TOKEN = '{{ csrf_token() }}';
+    document.querySelectorAll('.item-check').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var id = this.dataset.id;
+        var isPurchased = this.checked;
+        var row = this.closest('.item-row');
+
+        fetch('/one-time/{{ lst.id }}/toggle/' + id, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': CSRF_TOKEN
+          }
+        }).then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.ok) {
+              row.classList.toggle('item-done', isPurchased);
+            }
+          });
+      });
+    });
+
+    // Barcode scanner
+    (function () {
+      var scanBtn = document.getElementById('scanBarcodeBtn');
+      var stopBtn = document.getElementById('stopScanBtn');
+      var scannerBox = document.getElementById('barcodeScanner');
+      var video = document.getElementById('barcodeVideo');
+      var message = document.getElementById('barcodeMessage');
+      var barcodeInput = document.getElementById('barcode');
+      var stream = null;
+      var scanning = false;
+      if (!scanBtn || !barcodeInput) return;
+
+      function showMessage(text) {
+        message.textContent = text;
+        message.style.display = text ? 'block' : 'none';
+      }
+      function stopScan() {
+        scanning = false;
+        if (stream) {
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          stream = null;
+        }
+        scannerBox.style.display = 'none';
+      }
+      function lookupBarcode(code) {
+        barcodeInput.value = code;
+        var body = new FormData();
+        body.append('barcode', code);
+        body.append('csrf_token', CSRF_TOKEN);
+        fetch('{{ url_for("weekly.barcode_lookup") }}', { method: 'POST', body: body })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.found) {
+              if (data.name) document.getElementById('name').value = data.name;
+              if (data.quantity) document.getElementById('quantity').value = data.quantity;
+              if (data.unit) document.getElementById('unit').value = data.unit;
+              if (data.estimated_price !== null && data.estimated_price !== undefined) {
+                document.getElementById('estimated_price').value = data.estimated_price;
+              }
+              if (data.category_id !== undefined) {
+                document.getElementById('category_id').value = data.category_id;
+              }
+              showMessage('');
+              return;
+            }
+            return fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json')
+              .then(function (r) { return r.json(); })
+              .then(function (off) {
+                if (off && off.status === 1 && off.product) {
+                  var name = off.product.product_name || off.product.generic_name || '';
+                  if (name) {
+                    document.getElementById('name').value = name;
+                    showMessage('');
+                    return;
+                  }
+                }
+                showMessage('{{ t("barcode_not_found") }}');
+              });
+          })
+          .catch(function () { showMessage('{{ t("barcode_not_found") }}'); });
+      }
+
+      barcodeInput.addEventListener('change', function () {
+        var code = barcodeInput.value.trim();
+        if (code) lookupBarcode(code);
+      });
+      stopBtn.addEventListener('click', stopScan);
+      scanBtn.addEventListener('click', function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showMessage('{{ t("barcode_not_found") }}');
+          return;
+        }
+        scannerBox.style.display = 'block';
+        showMessage('');
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+          .then(function (s) {
+            stream = s;
+            video.srcObject = s;
+            scanning = true;
+            if (!('BarcodeDetector' in window)) {
+              showMessage('{{ t("barcode_not_found") }}');
+              return;
+            }
+            var detector = new BarcodeDetector({
+              formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
+            });
+            function detect() {
+              if (!scanning) return;
+              detector.detect(video)
+                .then(function (codes) {
+                  if (codes && codes.length) {
+                    var code = codes[0].rawValue;
+                    stopScan();
+                    lookupBarcode(code);
+                  } else {
+                    requestAnimationFrame(detect);
+                  }
+                })
+                .catch(function () {
+                  if (scanning) requestAnimationFrame(detect);
+                });
+            }
+            detect();
+          })
+          .catch(function () {
+            scannerBox.style.display = 'none';
+            showMessage('{{ t("barcode_not_found") }}');
+          });
+      });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('weekly_shopping') }} - ShopMate{% endblock %}
+
+{% block content %}
+
+  <!-- ============ Banner ============ -->
+  <div class="page-banner banner-weekly">
+    <div class="page-banner-content">
+
+      <div class="page-banner-text">
+        <h1>{{ t('weekly_shopping') }}</h1>
+        <p style="font-size: 18px; font-weight: 700; margin-top: 8px; display: flex; align-items: center; gap: 8px;">
+          <span style="opacity: 0.8; font-weight: 400;">{{ t('week_of') }}</span>
+          {{ week_start.strftime('%d.%m.%Y') }}
+        </p>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:16px;">
+        <span class="page-banner-icon">🛒</span>
+        <a href="{{ url_for('weekly.add') }}" class="btn btn-primary">
+          + {{ t('add_item') }}
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============ Stats ============ -->
+  <div class="stats-row">
+
+    <div class="stat-card">
+      <div class="stat-value">{{ total }}</div>
+      <div class="stat-label">{{ t('total_weekly_items') }}</div>
+    </div>
+
+    <div class="stat-card stat-success">
+      <div class="stat-value">{{ purchased }}</div>
+      <div class="stat-label">{{ t('purchased') }}</div>
+    </div>
+
+    <div class="stat-card stat-warning">
+      <div class="stat-value">{{ remaining }}</div>
+      <div class="stat-label">{{ t('remaining') }}</div>
+    </div>
+
+  </div>
+
+
+  {% if is_owner %}
+  <!-- ============ Share card ============ -->
+  <div style="margin-bottom: 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;">
+    <h3 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+      👨‍👩‍👧 {{ t('share_list') }}
+    </h3>
+    <form method="post" action="{{ url_for('sharing.share_weekly') }}" style="display: flex; gap: 8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="email" name="email" class="modern-input" placeholder="{{ t('share_email') }}" style="flex: 1; height: 44px;" required />
+      <button type="submit" class="btn btn-primary" style="height: 44px; padding: 0 24px;">{{ t('share_button') }}</button>
+    </form>
+    {% if shares %}
+    <div style="margin-top: 14px;">
+      <div style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">{{ t('shared_with') }}</div>
+      {% for share in shares %}
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--border);">
+        <span style="font-size: 14px;">{{ share.full_name }} · {{ share.email }}</span>
+        <form method="post" action="{{ url_for('sharing.unshare_weekly', user_id=share.shared_with_id) }}" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-ghost" style="font-size: 13px;">{{ t('remove_share') }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+
+  {% if suggestions %}
+  <!-- ============ Smart suggestions ============ -->
+  <div style="margin-bottom: 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;">
+    <h3 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+      ✨ {{ t('smart_suggestions') }}
+    </h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      {% for s in suggestions %}
+      <form method="post" action="{{ url_for('weekly.add_suggestion') }}" style="margin: 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="name" value="{{ s.name }}" />
+        <input type="hidden" name="quantity" value="{{ s.quantity }}" />
+        <input type="hidden" name="unit" value="{{ s.unit }}" />
+        <input type="hidden" name="estimated_price" value="{{ s.estimated_price if s.estimated_price is not none else '' }}" />
+        <input type="hidden" name="category_id" value="{{ s.category_id if s.category_id is not none else '' }}" />
+        <input type="hidden" name="barcode" value="{{ s.barcode if s.barcode else '' }}" />
+        <button type="submit" class="btn btn-ghost" style="font-size: 14px; border: 1px solid var(--border); border-radius: 999px; padding: 8px 16px;">+ {{ translate_item(s.name) }}</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+ <!-- ============ Budget card  ============ -->
+<div style="margin-bottom: 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;">
+
+  {% if budget and budget.state != 'none' %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h3 style="font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+        💰 {{ t('weekly_budget') if t is defined else 'Weekly Budget' }}
+      </h3>
+      <span style="font-size: 14px; font-weight: 700; color: {% if budget.state == 'over' %}var(--danger){% elif budget.state == 'warning' %}var(--warning){% else %}var(--primary){% endif %};">
+        {{ budget.percent }}%
+      </span>
+    </div>
+
+    <div style="width: 100%; height: 12px; background: var(--bg-soft); border-radius: 10px; overflow: hidden; margin-bottom: 8px;">
+      <div style="height: 100%; width: {{ budget.percent }}%; background: {% if budget.state == 'over' %}var(--danger){% elif budget.state == 'warning' %}var(--warning){% else %}linear-gradient(90deg, #10b981, #34d399){% endif %}; border-radius: 10px;"></div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;">
+      <span>{{ t('spent') }}: <strong style="color: var(--text);">{{ format_price(budget.total, current_user.currency) }}</strong></span>
+      <span>{{ t('budget') }}: <strong style="color: var(--text);">{{ format_price(budget.budget, current_user.currency) }}</strong></span>
+      <span>
+        {% if budget.over %}
+          <strong style="color: var(--danger);">{{ t('over_budget') }}: {{ format_price(-budget.remaining, current_user.currency) }}</strong>
+        {% else %}
+          {{ t('remaining') }}: <strong style="color: var(--success);">{{ format_price(budget.remaining, current_user.currency) }}</strong>
+        {% endif %}
+      </span>
+    </div>
+
+    <details style="margin-top: 12px;">
+      <summary style="cursor: pointer; font-size: 13px; color: var(--primary); font-weight: 600;">✏️ {{ t('edit') }} {{ t('budget') }}</summary>
+      <form method="post" action="{{ url_for('weekly.update_budget') }}" style="display: flex; gap: 8px; margin-top: 8px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="text" name="budget" class="modern-input" placeholder="50.00" style="flex: 1; height: 40px;" value="{{ '%.2f'|format(budget.budget) }}" />
+        <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 13px;">{{ t('save') }}</button>
+      </form>
+    </details>
+
+  {% else %}
+    <form method="post" action="{{ url_for('weekly.update_budget') }}" style="display: flex; gap: 12px; align-items: flex-end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div style="flex: 1;">
+        <label style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; display: block;">
+          💰 {{ t('set_weekly_budget') if t is defined else 'Set Weekly Budget' }}
+        </label>
+        <input type="text" name="budget" class="modern-input" placeholder="e.g. 100.00" style="height: 44px;" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="height: 44px; padding: 0 24px;">{{ t('save') }}</button>
+    </form>
+  {% endif %}
+
+</div>
+
+  <!-- ============ Sort bar ============ -->
+  <div style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 16px;">
+
+    <form method="get" action="{{ url_for('weekly.index') }}"
+          style="display: flex; align-items: center; gap: 0; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 4px 4px 4px 14px;">
+
+      <span style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-inline-end: 8px; white-space: nowrap;">
+        🔽 {{ t('sort_by') }}
+      </span>
+
+      <select name="sort"
+              onchange="this.form.submit()"
+              style="background: var(--bg-soft); color: var(--text); border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; font-weight: 600; cursor: pointer; outline: none;">
+        <option value="date"       {% if sort_by == 'date' %}selected{% endif %}>{{ t('sort_date') }}</option>
+        <option value="name"       {% if sort_by == 'name' %}selected{% endif %}>{{ t('sort_name') }}</option>
+        <option value="price_asc"  {% if sort_by == 'price_asc' %}selected{% endif %}>{{ t('sort_price_asc') }}</option>
+        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>{{ t('sort_price_desc') }}</option>
+        <option value="category"   {% if sort_by == 'category' %}selected{% endif %}>{{ t('sort_category') }}</option>
+      </select>
+
+    </form>
+
+  </div>
+
+  <!-- ============ Items list ============ -->
+  {% if items %}
+
+    <div class="weekly-list">
+      {% for item in items %}
+
+        <div class="item-row {% if item.is_purchased %}item-done{% endif %}">
+
+          <label class="check-wrap">
+            <input type="checkbox"
+                   class="item-check"
+                   data-id="{{ item.id }}"
+                   {% if item.is_purchased %}checked{% endif %} />
+            <span class="checkmark"></span>
+          </label>
+
+          <div class="item-info">
+            <div class="item-name">{{ translate_item(item.name) }}</div>
+            <div class="item-meta">
+              {{ item.quantity|qty }} {{ t('unit_' ~ item.unit) }}
+              {% if item.category_name %} · {{ translate_category(item.category_name) }}{% endif %}
+              {% if item.estimated_price is not none %} · {{ format_price(item.estimated_price, current_user.currency) }}{% endif %}
+            </div>
+          </div>
+
+          <div class="item-actions">
+
+            <a href="{{ url_for('weekly.edit', item_id=item.id) }}"
+               class="btn-icon"
+               title="{{ t('edit') }}">
+              ✏️
+            </a>
+
+            <form method="post"
+                  action="{{ url_for('weekly.delete', item_id=item.id) }}"
+                  onsubmit="return confirm({{ t('confirm_delete')|tojson }});"
+                  style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit"
+                      class="btn-icon"
+                      title="{{ t('delete') }}">
+                🗑️
+              </button>
+            </form>
+
+          </div>
+
+        </div>
+
+      {% endfor %}
+    </div>
+
+  {% else %}
+
+    <div class="empty-state">
+      <div class="empty-icon">🛒</div>
+      <h2>{{ t('no_items') }}</h2>
+      <p>{{ t('weekly_empty_hint') }}</p>
+      <a href="{{ url_for('weekly.add') }}" class="btn btn-primary">
+        + {{ t('weekly_add_first_item') }}
+      </a>
+    </div>
+
+  {% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    var CSRF_TOKEN = '{{ csrf_token() }}';
+
+    document.querySelectorAll('.item-check').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var id = this.dataset.id;
+        var isPurchased = this.checked;
+        var row = this.closest('.item-row');
+
+        fetch('/weekly/' + id + '/toggle', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': CSRF_TOKEN
+          },
+          body: 'is_purchased=' + (isPurchased ? 'true' : 'false') + '&owner_id={{ owner_id }}'
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (data.ok) {
+              row.classList.toggle('item-done', isPurchased);
+              var remEl = document.querySelector('.stat-card.stat-warning .stat-value');
+              var purEl = document.querySelector('.stat-card.stat-success .stat-value');
+              if (remEl && purEl) {
+                var pur = parseInt(purEl.textContent) || 0;
+                var rem = parseInt(remEl.textContent) || 0;
+                if (isPurchased) { pur++; rem--; } else { pur--; rem++; }
+                purEl.textContent = Math.max(0, pur);
+                remEl.textContent = Math.max(0, rem);
+              }
+            }
+          })
+          .catch(function (err) {
+            console.error(err);
+            cb.checked = !isPurchased;
+            alert({{ t('generic_error')|tojson }});
+          });
+      });
+    });
+  </script>
+{% endblock %}

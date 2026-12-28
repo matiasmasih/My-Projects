@@ -1,0 +1,7 @@
+<nav class="lang-switch" aria-label="{{ t('language') }}">
+  {% for code, label in [('en', 'EN'), ('fa', 'دری'), ('fi', 'FI')] %}
+    <a href="{{ url_for('set_language', code=code) }}"
+       class="lang-link{% if lang == code %} lang-active{% endif %}"
+       {% if lang == code %}aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>

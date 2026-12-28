@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('receipts') }} - ShopMate{% endblock %}
+
+{% block content %}
+
+  <div class="page-banner banner-onetime">
+    <div class="page-banner-content">
+      <div class="page-banner-text">
+        <h1>{{ t('receipts') }}</h1>
+        <p>{{ t('receipt_photo') }}</p>
+      </div>
+      <span class="page-banner-icon">🧾</span>
+    </div>
+  </div>
+
+  <div style="margin-bottom: 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;">
+    <h3 style="font-size: 16px; font-weight: 700; margin: 0 0 12px 0;">🧾 {{ t('upload_receipt') }}</h3>
+    <form method="post" enctype="multipart/form-data" style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label class="modern-input" style="flex: 1; min-width: 220px; height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 0 12px;">
+        <span class="btn btn-ghost" style="font-size: 13px; border: 1px solid var(--border);">{{ t('choose_photo') }}</span>
+        <span id="receiptFileName" style="font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ t('no_photo_chosen') }}</span>
+        <input type="file" name="photo" accept="image/*" style="display: none;" required onchange="document.getElementById('receiptFileName').textContent = this.files.length ? this.files[0].name : '{{ t('no_photo_chosen') }}';" />
+      </label>
+      <input type="text" name="note" class="modern-input" placeholder="{{ t('receipt_note') }}" style="flex: 1; min-width: 180px; height: 44px;" />
+      <button type="submit" class="btn btn-primary" style="height: 44px; padding: 0 24px;">{{ t('upload_receipt') }}</button>
+    </form>
+  </div>
+
+  {% if receipts %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
+    {% for receipt in receipts %}
+    <div style="background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px;">
+      <a href="{{ url_for('static', filename='images/receipts/' + receipt.filename) }}" target="_blank">
+        <img src="{{ url_for('static', filename='images/receipts/' + receipt.filename) }}" alt="{{ t('receipt_photo') }}" style="width: 100%; height: 220px; object-fit: cover; border-radius: 12px;" />
+      </a>
+      {% if receipt.note %}
+      <div style="font-size: 14px; font-weight: 600; margin-top: 10px;">{{ receipt.note }}</div>
+      {% endif %}
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">{{ receipt.created_at }}</div>
+      <form method="post" action="{{ url_for('receipts.delete', receipt_id=receipt.id) }}" style="margin-top: 10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-ghost" style="font-size: 13px;">{{ t('remove_share') }}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="color: var(--text-muted);">{{ t('no_receipts') }}</p>
+  {% endif %}
+
+{% endblock %}

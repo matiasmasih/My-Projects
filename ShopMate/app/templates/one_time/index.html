@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('one_time_lists') }} - ShopMate{% endblock %}
+
+{% block content %}
+<div class="page-banner banner-onetime">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('one_time_lists') }}</h1>
+      <p>{{ t('one_time_subtitle') }}</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="page-banner-icon">🛍️</span>
+      <a href="{{ url_for('one_time.add_list') }}" class="btn btn-primary">{{ t('new_list') }}</a>
+    </div>
+  </div>
+</div>
+
+<h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">{{ t('active_lists_title') }}</h2>
+{% if active %}
+<div class="weekly-list" style="margin-bottom: 40px;">
+  {% for lst in active %}
+  <div class="item-row">
+    <div class="item-info">
+      <a href="{{ url_for('one_time.view_list', list_id=lst.id) }}" class="item-name" style="font-size: 16px; color: var(--primary); text-decoration: none;">
+        {{ translate_title(lst.title) }}
+      </a>
+      <div class="item-meta">{{ t('created') }} {{ lst.created_at.strftime('%d.%m.%Y') }}</div>
+    </div>
+    <div class="item-actions">
+      <a href="{{ url_for('one_time.view_list', list_id=lst.id) }}" class="btn btn-ghost" style="font-size: 13px;">{{ t('view') }}</a>
+      <form method="post" action="{{ url_for('one_time.complete_list', list_id=lst.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary" style="font-size: 13px; background: var(--success);">{{ t('complete') }}</button>
+      </form>
+      <form method="post" action="{{ url_for('one_time.delete_list', list_id=lst.id) }}" onsubmit="return confirm({{ t('confirm_delete')|tojson }});" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn-icon" title="{{ t('delete') }}">🗑️</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="margin-bottom: 40px;">
+  <div class="empty-icon">🛍️</div>
+  <h2>{{ t('no_active_lists') }}</h2>
+  <p>{{ t('create_first_list') }}</p>
+</div>
+{% endif %}
+
+{% if completed %}
+<h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px; color: var(--text-muted);">{{ t('completed_archived') }}</h2>
+<div class="weekly-list">
+  {% for lst in completed %}
+  <div class="item-row" style="opacity: 0.7;">
+    <div class="item-info">
+      <a href="{{ url_for('one_time.view_list', list_id=lst.id) }}" class="item-name" style="font-size: 15px; color: var(--text-muted); text-decoration: line-through;">
+       {{ translate_title(lst.title) }}
+      </a>
+      <div class="item-meta">{{ t('completed') }}</div>
+    </div>
+    <div class="item-actions">
+      <a href="{{ url_for('one_time.view_list', list_id=lst.id) }}" class="btn btn-ghost" style="font-size: 13px;">{{ t('view') }}</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

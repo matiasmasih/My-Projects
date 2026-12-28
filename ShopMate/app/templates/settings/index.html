@@ -1,0 +1,679 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('settings') }} - ShopMate{% endblock %}
+
+{% block content %}
+
+  <!-- ============ Banner ============ -->
+  <div class="page-banner banner-settings">
+    <div class="page-banner-content">
+
+      <div class="page-banner-text">
+        <h1>{{ t('settings') }}</h1>
+        <p>{{ t('manage_account') }}</p>
+      </div>
+
+      <span class="page-banner-icon">⚙️</span>
+
+    </div>
+  </div>
+
+  <!-- ============ 2-column grid ============ -->
+  <div class="settings-grid">
+
+    <!-- ---------- Card 1: Account Information ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">
+        👤 {{ t('account_info') }}
+      </h2>
+
+      <div class="modern-form" style="padding: 24px;">
+
+        <div style="margin-bottom: 12px;">
+          <div class="modern-label">{{ t('email') }}</div>
+          <div style="font-size: 15px; font-weight: 600;">{{ current_user.email }}</div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <div class="modern-label">{{ t('member_since') }}</div>
+          <div style="font-size: 15px; font-weight: 600;">
+            {{ current_user.created_at.strftime('%d.%m.%Y') }}
+          </div>
+        </div>
+
+        <a href="{{ url_for('profile.index') }}"
+           class="btn btn-primary"
+           style="width: 100%; padding: 12px; text-decoration: none; display: block; text-align: center; margin-top: 12px;">
+          {{ t('edit_profile') }}
+        </a>
+
+      </div>
+    </div>
+
+    <!-- ---------- Theme Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">
+        🎨 {{ t('theme') }}
+      </h2>
+
+      <div class="modern-form" style="padding: 24px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+
+          <button type="button" data-theme-choice="light" class="btn btn-ghost theme-choice"
+                  style="padding: 16px 8px; text-align: center; border: 2px solid transparent; font: inherit;">
+            <div style="font-size: 24px;">☀️</div>
+            <div class="modern-label" style="margin-top: 4px;">{{ t('theme_light') }}</div>
+          </button>
+
+          <button type="button" data-theme-choice="dark" class="btn btn-ghost theme-choice"
+                  style="padding: 16px 8px; text-align: center; border: 2px solid transparent; font: inherit;">
+            <div style="font-size: 24px;">🌙</div>
+            <div class="modern-label" style="margin-top: 4px;">{{ t('theme_dark') }}</div>
+          </button>
+
+          <button type="button" data-theme-choice="auto" class="btn btn-ghost theme-choice"
+                  style="padding: 16px 8px; text-align: center; border: 2px solid transparent; font: inherit;">
+            <div style="font-size: 24px;">🌓</div>
+            <div class="modern-label" style="margin-top: 4px;">{{ t('theme_auto') }}</div>
+          </button>
+
+        </div>
+
+        <button type="button" id="saveTheme" class="btn btn-primary"
+                style="width: 100%; padding: 12px; margin-top: 16px;">
+          {{ t('save') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ---------- Currency Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">💱 {{ t('currency') }}</h2>
+
+      <form method="post" class="modern-form" style="padding: 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('currency') }}</label>
+
+          <select name="currency" class="modern-input" style="width: 100%;">
+            <option value="EUR" {% if current_user.currency == 'EUR' %}selected{% endif %}>€ EUR — {{ t('currency_eur') }}</option>
+            <option value="USD" {% if current_user.currency == 'USD' %}selected{% endif %}>$ USD — {{ t('currency_usd') }}</option>
+            <option value="AFN" {% if current_user.currency == 'AFN' %}selected{% endif %}>؋ AFN — {{ t('currency_afn') }}</option>
+          </select>
+        </div>
+
+        <button type="submit" name="submit_currency" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 12px;">
+          {{ t('save') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Default Unit Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">📏 {{ t('default_unit') }}</h2>
+
+      <form method="post" class="modern-form" style="padding: 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('default_unit') }}</label>
+
+          <select name="default_unit" class="modern-input" style="width: 100%;">
+            <option value="pcs" {% if current_user.default_unit == 'pcs' %}selected{% endif %}>{{ t('unit_pcs') }} (pcs)</option>
+            <option value="kg" {% if current_user.default_unit == 'kg' %}selected{% endif %}>{{ t('unit_kg') }} (kg)</option>
+            <option value="g" {% if current_user.default_unit == 'g' %}selected{% endif %}>{{ t('unit_g') }} (g)</option>
+            <option value="L" {% if current_user.default_unit == 'L' %}selected{% endif %}>{{ t('unit_L') }} (L)</option>
+            <option value="ml" {% if current_user.default_unit == 'ml' %}selected{% endif %}>{{ t('unit_ml') }} (ml)</option>
+            <option value="pack" {% if current_user.default_unit == 'pack' %}selected{% endif %}>{{ t('unit_pack') }} (pack)</option>
+            <option value="box" {% if current_user.default_unit == 'box' %}selected{% endif %}>{{ t('unit_box') }} (box)</option>
+          </select>
+        </div>
+
+        <button type="submit" name="submit_unit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 12px;">
+          {{ t('save') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Font Size Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">🔤 {{ t('font_size') }}</h2>
+      <form method="post" class="modern-form" style="padding: 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-size: 14px; font-weight: 600; color: var(--text-muted);">{{ t('font_size') }}</label>
+          <select name="font_size" class="modern-input" style="height: 44px;">
+            <option value="small" {% if current_user.font_size == 'small' %}selected{% endif %}>{{ t('font_small') }}</option>
+            <option value="medium" {% if current_user.font_size == 'medium' %}selected{% endif %}>{{ t('font_medium') }}</option>
+            <option value="large" {% if current_user.font_size == 'large' %}selected{% endif %}>{{ t('font_large') }}</option>
+          </select>
+        </div>
+        <button type="submit" name="submit_font_size" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 12px;">
+          {{ t('save') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Notifications Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">🔔 {{ t('notifications') }}</h2>
+      <form method="post" class="modern-form" style="padding: 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; margin-bottom: 14px; cursor: pointer;">
+          <input type="checkbox" name="email_enabled" {% if notif_settings and notif_settings.email_enabled %}checked{% endif %} style="width: 18px; height: 18px;" />
+          {{ t('email_reminders') }}
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;">
+          <label style="font-size: 14px; font-weight: 600; color: var(--text-muted);">{{ t('reminder_day') }}</label>
+          <select name="reminder_day" class="modern-input" style="height: 44px;">
+            {% for day_key in ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %}
+            <option value="{{ loop.index0 }}" {% if notif_settings and notif_settings.reminder_day == loop.index0 %}selected{% endif %}>{{ t(day_key) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-size: 14px; font-weight: 600; color: var(--text-muted);">{{ t('reminder_time') }}</label>
+          <input type="time" name="reminder_time" class="modern-input" style="height: 44px;" value="{{ notif_settings.reminder_time|string|truncate(5, True, '') if notif_settings and notif_settings.reminder_time else '15:00' }}" />
+        </div>
+        <button type="submit" name="submit_notifications" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 12px;">
+          {{ t('save') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Export Data ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">⬇️ {{ t('export_data') }}</h2>
+      <div class="modern-form" style="padding: 24px; display: flex; flex-direction: column; gap: 12px;">
+        <a href="{{ url_for('settings.export_weekly_csv') }}" class="btn btn-primary" style="padding: 12px; text-align: center;">{{ t('export_weekly') }}</a>
+        <a href="{{ url_for('settings.export_one_time_csv') }}" class="btn btn-primary" style="padding: 12px; text-align: center;">{{ t('export_one_time') }}</a>
+      </div>
+    </div>
+
+    <!-- ---------- Active Sessions ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">🔐 {{ t('active_sessions') }}</h2>
+      <div class="modern-form" style="padding: 24px; overflow: hidden;">
+        {% if user_sessions %}
+          {% for s in user_sessions %}
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border);">
+            <div style="min-width: 0;">
+              <div style="font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ (s.device or '—')|truncate(42, True, '…') }}</div>
+              <div style="font-size: 12px; color: var(--text-muted);">{{ s.ip_address or '' }} · {{ s.last_seen }}</div>
+              {% if s.session_token == current_session_token %}
+              <div style="font-size: 12px; font-weight: 700; color: var(--primary);">{{ t('this_device') }}</div>
+              {% endif %}
+            </div>
+            {% if s.session_token != current_session_token %}
+            <form method="post" action="{{ url_for('settings.delete_session', session_id=s.id) }}" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-ghost" style="font-size: 13px;">{{ t('remove_share') }}</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+          <form method="post" action="{{ url_for('settings.delete_other_sessions') }}" style="margin-top: 14px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">{{ t('logout_other_devices') }}</button>
+          </form>
+        {% else %}
+          <p style="font-size: 14px; color: var(--text-muted); margin: 0;">{{ t('no_sessions') }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ---------- Default Weekly Budget ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">💰 {{ t('default_weekly_budget') }}</h2>
+      <form method="post" class="modern-form" style="padding: 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-size: 14px; font-weight: 600; color: var(--text-muted);">{{ t('default_weekly_budget') }} ({{ current_user.currency }})</label>
+          <input type="text" name="default_budget" class="modern-input" style="height: 44px;" inputmode="decimal" placeholder="100" value="{{ default_budget if default_budget is not none else '' }}" />
+        </div>
+        <button type="submit" name="submit_default_budget" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 12px;">
+          {{ t('save') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Week Start Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">📅 {{ t('week_start') }}</h2>
+
+      <form method="post" class="modern-form" style="padding: 24px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="week_start_day" id="weekStartInput" value="{{ week_start_day }}" />
+
+        {% set day_keys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+        <div id="weekCalendar" class="week-calendar">
+          {% for day in week_days %}
+          <div class="week-day{% if day == today %} week-day-today{% endif %}" data-weekday="{{ day.weekday() }}">
+            <div class="week-day-name">{{ t(day_keys[day.weekday()])[:3] }}</div>
+            <div class="week-day-number">{{ day.day }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="week-start-choices">
+          <button type="button" data-week-start="monday" class="btn btn-ghost week-start-choice">
+            {{ t('monday') }}
+          </button>
+          <button type="button" data-week-start="sunday" class="btn btn-ghost week-start-choice">
+            {{ t('sunday') }}
+          </button>
+        </div>
+
+        <button type="submit" name="submit_week_start" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 16px;">
+          {{ t('save') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Calendar ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">🗓️ {{ t('calendar') }}</h2>
+
+      <div class="modern-form" style="padding: 24px;">
+        <div class="month-calendar-header">
+          <button type="button" id="prevMonth" class="btn btn-ghost month-nav-btn" aria-label="Previous month">‹</button>
+          <div class="month-calendar-title" id="monthCalendarTitle"></div>
+          <button type="button" id="nextMonth" class="btn btn-ghost month-nav-btn" aria-label="Next month">›</button>
+        </div>
+        <div class="month-calendar-grid" id="monthCalendarGrid"></div>
+      </div>
+    </div>
+
+    <!-- ---------- Card 2: Language Preferences ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">
+        🌐 {{ t('preferences') }}
+      </h2>
+
+      <form method="post" class="modern-form" style="padding: 24px;">
+        {{ pref_form.hidden_tag() }}
+
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('language') }}</label>
+          {{ pref_form.language(class="modern-input") }}
+          {% for e in pref_form.language.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+
+        <button type="submit"
+                name="submit_pref"
+                class="btn btn-primary"
+                style="width: 100%; padding: 12px;">
+          {{ t('save_preferences') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Card 3: Change Password ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">
+        🔑 {{ t('change_password') }}
+      </h2>
+
+      <form method="post" class="modern-form" style="padding: 24px;">
+        {{ pw_form.hidden_tag() }}
+
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('current_password') }}</label>
+          {{ pw_form.current_password(class="modern-input", autocomplete="current-password") }}
+          {% for e in pw_form.current_password.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('new_password') }}</label>
+          {{ pw_form.new_password(class="modern-input", autocomplete="new-password") }}
+          {% for e in pw_form.new_password.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('confirm_password') }}</label>
+          {{ pw_form.confirm(class="modern-input", autocomplete="new-password") }}
+          {% for e in pw_form.confirm.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+
+        <button type="submit"
+                name="submit_pw"
+                class="btn btn-primary"
+                style="width: 100%; padding: 12px;">
+          {{ t('change_password') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- ---------- Card 4: Danger Zone ---------- -->
+    <div>
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px; color: var(--danger);">
+        ⚠️ {{ t('danger_zone') }}
+      </h2>
+
+      <div class="modern-form" style="padding: 24px; border-color: var(--danger);">
+
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">
+          {{ t('delete_warning') }}
+        </p>
+
+        <form method="post"
+              onsubmit="return confirm({{ t('delete_account_confirm')|tojson }});">
+
+          {{ delete_form.hidden_tag() }}
+
+          <!-- Password + Confirm side by side, with tight spacing -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <label class="modern-label">{{ t('password') }}</label>
+              {{ delete_form.password(class="modern-input", placeholder=t('password'), autocomplete="current-password") }}
+              {% for e in delete_form.password.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+             <label class="modern-label">{{ t('type_delete') }}</label>
+             {{ delete_form.confirm(class="modern-input", placeholder=t('type_delete_placeholder')) }}
+             {% for e in delete_form.confirm.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+            </div>
+
+          </div>
+
+          <button type="submit"
+                  name="submit_delete"
+                  class="btn"
+                  style="background: var(--danger); color: white; width: 100%; padding: 12px;">
+            🗑️ {{ t('delete_account') }}
+          </button>
+
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+
+<style>
+
+/* Cards stack tightly in two columns, no free space */
+.settings-grid {
+  display: block;
+  columns: 2;
+  column-gap: 28px;
+}
+.settings-grid > div {
+  break-inside: avoid;
+  margin-bottom: 28px;
+}
+@media (max-width: 900px) {
+  .settings-grid { columns: 1; }
+}
+
+  .theme-choice.active {
+    border-color: #6c4cf1 !important;
+    background: rgba(108, 76, 241, 0.12) !important;
+  }
+
+  .week-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 2px;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    text-align: center;
+  }
+  .week-day-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .week-day-number {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .week-day-today {
+    border-color: #6c4cf1;
+    background: rgba(108, 76, 241, 0.12);
+  }
+  .week-start-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .week-start-choice {
+    width: 100%;
+    padding: 14px 8px;
+    text-align: center;
+    border: 2px solid var(--border, rgba(128, 128, 128, 0.35)) !important;
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 700;
+  }
+  .week-start-choice.active {
+    border-color: #6c4cf1 !important;
+    background: rgba(108, 76, 241, 0.12) !important;
+  }
+
+  .month-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .month-calendar-title {
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+    text-transform: capitalize;
+  }
+  .month-nav-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 22px;
+    line-height: 1;
+    border: 2px solid var(--border, rgba(128, 128, 128, 0.35)) !important;
+    border-radius: 10px;
+    font-family: inherit;
+  }
+  .month-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .month-day-name {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--text-muted);
+    padding: 4px 0;
+  }
+  .month-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    border: 2px solid transparent;
+  }
+  .month-day-other {
+    opacity: 0.35;
+  }
+  .month-day-today {
+    border-color: #6c4cf1;
+    background: rgba(108, 76, 241, 0.12);
+    font-weight: 800;
+  }
+</style>
+
+<script>
+  var selectedTheme = '{{ current_user.theme }}';
+
+  function markChosenTheme() {
+    document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-theme-choice') === selectedTheme);
+    });
+  }
+
+  document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selectedTheme = btn.getAttribute('data-theme-choice');
+      markChosenTheme();
+    });
+  });
+
+  document.getElementById('saveTheme').addEventListener('click', function () {
+    // 1. Apply theme locally for immediate feedback
+    if (selectedTheme === 'auto') {
+      localStorage.removeItem('theme');
+      var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    } else {
+      localStorage.setItem('theme', selectedTheme);
+      document.documentElement.setAttribute('data-theme', selectedTheme);
+    }
+
+    // 2. Save theme to the database via POST
+    fetch('{{ url_for("settings.index") }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'theme=' + encodeURIComponent(selectedTheme) +
+            '&submit_theme=1' +
+            '&csrf_token={{ csrf_token() }}'
+    }).then(function (response) {
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert('Could not save theme. Please try again.');
+      }
+    }).catch(function () {
+      alert('Network error. Theme saved locally only.');
+    });
+  });
+
+  markChosenTheme();
+
+  var selectedWeekStart = '{{ week_start_day }}';
+  var calendarLocale = { en: 'en-GB', fa: 'fa', fi: 'fi-FI' }['{{ current_user.language }}'] || 'en-GB';
+  var dayNames = [
+    '{{ t("monday")[:3] }}', '{{ t("tuesday")[:3] }}', '{{ t("wednesday")[:3] }}',
+    '{{ t("thursday")[:3] }}', '{{ t("friday")[:3] }}', '{{ t("saturday")[:3] }}',
+    '{{ t("sunday")[:3] }}'
+  ];
+  var displayedMonth = new Date();
+  displayedMonth.setDate(1);
+  displayedMonth.setHours(0, 0, 0, 0);
+
+  function renderMonthCalendar() {
+    var grid = document.getElementById('monthCalendarGrid');
+    var title = document.getElementById('monthCalendarTitle');
+    if (!grid || !title) return;
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    title.textContent = new Intl.DateTimeFormat(calendarLocale, {
+      month: 'long', year: 'numeric'
+    }).format(displayedMonth);
+
+    // First day shown: start of the week containing the 1st of the displayed month
+    var firstOfMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), 1);
+    var pythonWeekday = (firstOfMonth.getDay() + 6) % 7;
+    var offset = selectedWeekStart === 'monday' ? pythonWeekday : (pythonWeekday + 1) % 7;
+    var start = new Date(firstOfMonth);
+    start.setDate(firstOfMonth.getDate() - offset);
+
+    grid.innerHTML = '';
+
+    // Day-name header in the chosen week order
+    var order = selectedWeekStart === 'monday' ? [0, 1, 2, 3, 4, 5, 6] : [6, 0, 1, 2, 3, 4, 5];
+    order.forEach(function (i) {
+      var head = document.createElement('div');
+      head.className = 'month-day-name';
+      head.textContent = dayNames[i];
+      grid.appendChild(head);
+    });
+
+    // 6 weeks x 7 days
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start);
+      d.setDate(start.getDate() + i);
+      var cell = document.createElement('div');
+      cell.className = 'month-day';
+      if (d.getMonth() !== displayedMonth.getMonth()) cell.classList.add('month-day-other');
+      if (d.getTime() === today.getTime()) cell.classList.add('month-day-today');
+      cell.textContent = d.getDate();
+      grid.appendChild(cell);
+    }
+  }
+
+  document.getElementById('prevMonth').addEventListener('click', function () {
+    displayedMonth.setMonth(displayedMonth.getMonth() - 1);
+    renderMonthCalendar();
+  });
+
+  document.getElementById('nextMonth').addEventListener('click', function () {
+    displayedMonth.setMonth(displayedMonth.getMonth() + 1);
+    renderMonthCalendar();
+  });
+
+  function markChosenWeekStart() {
+    document.querySelectorAll('[data-week-start]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-week-start') === selectedWeekStart);
+    });
+    document.getElementById('weekStartInput').value = selectedWeekStart;
+
+    // Rebuild the calendar row with the correct dates for the chosen start
+    var cal = document.getElementById('weekCalendar');
+    var cells = {};
+    cal.querySelectorAll('.week-day').forEach(function (cell) {
+      cells[cell.getAttribute('data-weekday')] = cell;
+    });
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    // JS getDay(): Sunday=0 ... Saturday=6. Python weekday(): Monday=0 ... Sunday=6.
+    var pythonWeekday = (today.getDay() + 6) % 7;
+    var offset = selectedWeekStart === 'monday' ? pythonWeekday : (pythonWeekday + 1) % 7;
+    var first = new Date(today);
+    first.setDate(today.getDate() - offset);
+
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(first);
+      d.setDate(first.getDate() + i);
+      var cell = cells[(d.getDay() + 6) % 7];
+      cell.querySelector('.week-day-number').textContent = d.getDate();
+      cell.classList.toggle('week-day-today', d.getTime() === today.getTime());
+      cal.appendChild(cell);
+    }
+
+    renderMonthCalendar();
+  }
+
+  document.querySelectorAll('[data-week-start]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selectedWeekStart = btn.getAttribute('data-week-start');
+      markChosenWeekStart();
+    });
+  });
+
+  markChosenWeekStart();
+</script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('email_reminders') }} - ShopMate{% endblock %}
+
+{% block content %}
+<!-- Modern Banner -->
+<div class="page-banner banner-notifications">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('email_reminders') }}</h1>
+      <p>{{ t('notifications_subtitle') }}</p>
+    </div>
+    <span class="page-banner-icon">🔔</span>
+  </div>
+</div>
+
+<div style="max-width: 720px; margin: 0 auto;">
+  <form method="post" class="modern-form" id="notifForm" style="padding: 32px;">
+    {{ form.hidden_tag() }}
+
+    <!-- Enable/Disable Toggle -->
+    <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-soft); padding: 20px 24px; border-radius: var(--radius-lg); margin-bottom: 28px;">
+      <div>
+        <div style="font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px;">
+          {{ t('enable_reminders') }}
+        </div>
+        <div style="font-size: 13px; color: var(--text-muted);">
+          {{ t('enable_reminders_hint') }}
+        </div>
+      </div>
+      <label class="switch">
+        {{ form.email_enabled(class="switch-input") }}
+        <span class="slider round"></span>
+      </label>
+    </div>
+
+    <!-- Day & Time Grid -->
+    <div class="notif-grid">
+      
+      <!-- Reminder Day -->
+      <div class="modern-form-group" style="margin-bottom: 0;">
+        <label class="modern-label" style="margin-bottom: 8px;">
+          <span style="font-size: 18px; margin-inline-end: 6px;">📅</span>
+          {{ t('reminder_day') }}
+        </label>
+        {{ form.reminder_day(class="modern-input") }}
+        {% for e in form.reminder_day.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+
+      <!-- Reminder Time with Format Toggle -->
+      <div class="modern-form-group" style="margin-bottom: 0;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <label class="modern-label" style="margin-bottom: 0;">
+            <span style="font-size: 18px; margin-inline-end: 6px;">🕐</span>
+            {{ t('reminder_time') }}
+          </label>
+          <!-- Segmented Toggle -->
+          <div class="segmented">
+            <button type="button" id="btn24" class="seg-btn" onclick="switchFormat('24')">24h</button>
+            <button type="button" id="btn12" class="seg-btn active-seg" onclick="switchFormat('12')">12h</button>
+          </div>
+        </div>
+
+        <!-- 24h input -->
+        <input type="text" id="time24" name="reminder_time" class="modern-input"
+               value="{{ form.reminder_time.data }}"
+               placeholder="15:30"
+               style="display: none; text-align: center; font-weight: 600; font-size: 16px;" />
+
+        <!-- 12h input -->
+        <input type="text" id="time12" class="modern-input"
+               placeholder="3:30 PM"
+               style="text-align: center; font-weight: 600; font-size: 16px;" />
+        {% for e in form.reminder_time.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+    </div>
+
+    <!-- Timezone info -->
+    <div style="font-size: 13px; color: var(--text-muted); margin-top: 20px; display: flex; align-items: center; gap: 6px;">
+      🌍 {{ t('timezone_label') }}: <strong>{{ settings.timezone }}</strong>
+    </div>
+
+    <!-- Actions -->
+    <div class="modern-form-actions" style="margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border);">
+      <button type="submit" class="btn btn-primary" style="padding: 12px 32px; font-size: 15px; border-radius: 10px;">
+        {{ t('save_settings') }}
+      </button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function switchFormat(mode) {
+    var t24 = document.getElementById('time24');
+    var t12 = document.getElementById('time12');
+    var btn24 = document.getElementById('btn24');
+    var btn12 = document.getElementById('btn12');
+
+    if (mode === '12') {
+      var val = t24.value;
+      if (val && /^\d{2}:\d{2}/.test(val)) {
+        var parts = val.split(':');
+        var h = parseInt(parts[0]);
+        var m = parts[1];
+        var suffix = h >= 12 ? 'PM' : 'AM';
+        var h12 = h % 12;
+        if (h12 === 0) h12 = 12;
+        t12.value = h12 + ':' + m + ' ' + suffix;
+      }
+      t12.style.display = 'block';
+      t24.style.display = 'none';
+      t12.name = 'reminder_time';
+      t24.name = '';
+      btn12.classList.add('active-seg');
+      btn24.classList.remove('active-seg');
+    } else {
+      var val = t12.value;
+      if (val) {
+        var match = val.match(/^(\d{1,2}):(\d{2})\s?(AM|PM)?$/i);
+        if (match) {
+          var h = parseInt(match[1]);
+          var m = match[2];
+          var ampm = (match[3] || '').toUpperCase();
+          if (ampm === 'PM' && h < 12) h += 12;
+          if (ampm === 'AM' && h === 12) h = 0;
+          t24.value = String(h).padStart(2, '0') + ':' + m;
+        }
+      }
+      t24.style.display = 'block';
+      t12.style.display = 'none';
+      t24.name = 'reminder_time';
+      t12.name = '';
+      btn24.classList.add('active-seg');
+      btn12.classList.remove('active-seg');
+    }
+  }
+
+  // On page load: convert the initial 24h value to 12h for display
+  document.addEventListener('DOMContentLoaded', function() {
+    var t24 = document.getElementById('time24');
+    var t12 = document.getElementById('time12');
+    var val = t24.value;
+    if (val && /^\d{2}:\d{2}/.test(val)) {
+      var parts = val.split(':');
+      var h = parseInt(parts[0]);
+      var m = parts[1];
+      var suffix = h >= 12 ? 'PM' : 'AM';
+      var h12 = h % 12;
+      if (h12 === 0) h12 = 12;
+      t12.value = h12 + ':' + m + ' ' + suffix;
+    } else {
+      t12.value = '3:00 PM';
+    }
+    // Switch to 12h mode by default
+    switchFormat('12');
+  });
+</script>
+{% endblock %}

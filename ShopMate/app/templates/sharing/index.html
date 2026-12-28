@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('shared_with_me') }} - ShopMate{% endblock %}
+
+{% block content %}
+<div class="page-banner banner-onetime">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('shared_with_me') }}</h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="page-banner-icon">👨‍👩‍👧</span>
+    </div>
+  </div>
+</div>
+
+{% if shared_weekly %}
+<h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">{{ t('weekly_shopping') }}</h2>
+<div class="weekly-list" style="margin-bottom: 40px;">
+  {% for owner in shared_weekly %}
+  <div class="item-row">
+    <div class="item-info">
+      <a href="{{ url_for('weekly.shared_index', owner_id=owner.owner_id) }}" class="item-name" style="font-size: 16px; color: var(--primary); text-decoration: none;">{{ t('weekly_shopping') }}</a>
+      <div class="item-meta">{{ t('shared_by') }} {{ owner.owner_name }}</div>
+    </div>
+    <div class="item-actions">
+      <a href="{{ url_for('weekly.shared_index', owner_id=owner.owner_id) }}" class="btn btn-ghost" style="font-size: 13px;">{{ t('view') }}</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if shared_lists %}
+<h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">{{ t('one_time_lists') }}</h2>
+<div class="weekly-list" style="margin-bottom: 40px;">
+  {% for lst in shared_lists %}
+  <div class="item-row">
+    <div class="item-info">
+      <a href="{{ url_for('one_time.view_list', list_id=lst.id) }}" class="item-name" style="font-size: 16px; color: var(--primary); text-decoration: none;">
+        {{ translate_title(lst.title) }}
+      </a>
+      <div class="item-meta">{{ t('shared_by') }} {{ lst.owner_name }}</div>
+    </div>
+    <div class="item-actions">
+      <a href="{{ url_for('one_time.view_list', list_id=lst.id) }}" class="btn btn-ghost" style="font-size: 13px;">{{ t('view') }}</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not shared_lists and not shared_weekly %}
+<p>{{ t('no_shared_lists') }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{{ t(title_key) }} - ShopMate{% endblock %}
+{% block content %}
+<div class="empty-state error-state">
+  <div class="empty-icon">{% if code == 404 %}🔍{% else %}⚠️{% endif %}</div>
+  <h1>{{ code }} — {{ t(title_key) }}</h1>
+  <p>{{ t(text_key) }}</p>
+  {% if current_user.is_authenticated %}
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">{{ t('go_dashboard') }}</a>
+  {% else %}
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">{{ t('go_login') }}</a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block auth_content %}
+<div class="auth-card error-state">
+  <div class="empty-icon">{% if code == 404 %}🔍{% else %}⚠️{% endif %}</div>
+  <h1>{{ code }} — {{ t(title_key) }}</h1>
+  <p>{{ t(text_key) }}</p>
+  <a href="{{ url_for('auth.login') }}" class="btn btn-primary">{{ t('go_login') }}</a>
+</div>
+{% endblock %}

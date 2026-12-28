@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}ShopMate{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <script>
+    (function () {
+      try {
+        // Saved choice from the settings page wins
+        var saved = localStorage.getItem('theme');
+        var userTheme = '{{ current_user.theme if current_user.is_authenticated else "auto" }}';
+        var theme;
+
+        if (saved === 'light' || saved === 'dark') {
+          theme = saved;
+        } else if (userTheme === 'light' || userTheme === 'dark') {
+          theme = userTheme;
+        } else {
+          // auto: follow OS preference
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        var t = localStorage.getItem('theme');
+        if (t) document.documentElement.setAttribute('data-theme', t);
+      }
+    })();
+  </script>
+</head>
+<body>
+  {% if current_user.is_authenticated %}
+    <div class="layout">
+      {% include 'partials/sidebar.html' %}
+      <main class="main">
+        {% include 'partials/topbar.html' %}
+        <div class="content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="flashes" role="status">
+                {% for category, msg in messages %}
+                  <div class="flash flash-{{ category }}">{{ msg }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
+  {% else %}
+    <main class="auth-wrap">
+      <div class="auth-topbar">
+        <span class="brand"><span class="brand-icon">🛒</span> ShopMate</span>
+        {% include 'partials/lang_switch.html' %}
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flashes auth-flashes" role="status">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block auth_content %}{% endblock %}
+    </main>
+  {% endif %}
+  <script>
+    // Font size setting: scale text only, layout stays the same
+    (function () {
+      var factor = {% if current_user.is_authenticated and current_user.font_size == 'small' %}0.875{% elif current_user.is_authenticated and current_user.font_size == 'large' %}1.125{% else %}1{% endif %};
+      if (factor === 1) return;
+      document.querySelectorAll('body *').forEach(function (el) {
+        var size = parseFloat(window.getComputedStyle(el).fontSize);
+        if (size) el.style.fontSize = (size * factor) + 'px';
+      });
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

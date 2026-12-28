@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('history') }} - ShopMate{% endblock %}
+
+{% block content %}
+<div class="page-banner banner-history">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('shopping_history') }}</h1>
+      <p>{{ t('history_subtitle') }}</p>
+    </div>
+    <span class="page-banner-icon">📜</span>
+  </div>
+</div>
+
+{% if history %}
+<div class="weekly-list" style="border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--bg-elev);">
+  {% for act in history %}
+  <div class="item-row" style="padding: 16px 20px;">
+    <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--bg-soft); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;">
+      {% if act.action == 'purchased' %}✅
+      {% elif act.action == 'unpurchased' %}↩️
+      {% elif act.action == 'created' %}➕
+      {% elif act.action == 'created_list' %}📝
+      {% elif act.action == 'completed_list' %}🏁
+      {% else %}📝{% endif %}
+    </div>
+    <div class="item-info" style="margin-inline-start: 16px;">
+      <div class="item-name" style="font-size: 15px; font-weight: 600;">
+        {% if act.action == 'purchased' %}
+          {{ t('marked_purchased') }} <span style="color: var(--primary);">{{ translate_item(act.weekly_name or act.onetime_name or t('item_singular')) }}</span>
+        {% elif act.action == 'unpurchased' %}
+          {{ t('unmarked') }} <span style="color: var(--primary);">{{ translate_item(act.weekly_name or act.onetime_name or t('item_singular')) }}</span>
+        {% elif act.action == 'created' %}
+          {{ t('added_to_list') }} <span style="color: var(--primary);">{{ translate_item(act.weekly_name or act.onetime_name or t('item_singular')) }}</span>
+        {% elif act.action == 'created_list' %}
+          {{ t('created_new_list') }}
+        {% elif act.action == 'completed_list' %}
+          {{ t('completed_one_time') }}
+        {% else %}
+          {{ t('activity') }} <span style="color: var(--primary);">{{ translate_item(act.weekly_name or act.onetime_name) }}</span>
+        {% endif %}
+      </div>
+      <div class="item-meta" style="margin-top: 4px;">{{ act.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+    </div>
+    <div class="item-actions">
+      <form method="post" action="{{ url_for('history.delete', history_id=act.id) }}" onsubmit="return confirm({{ t('confirm_delete')|tojson }});">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn-icon" title="{{ t('delete') }}" style="color: var(--danger);">🗑️</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📭</div>
+  <h2>{{ t('no_activity') }}</h2>
+  <p>{{ t('history_empty_hint') }}</p>
+  <a href="{{ url_for('weekly.index') }}" class="btn btn-primary">{{ t('weekly_shopping') }}</a>
+</div>
+{% endif %}
+{% endblock %}

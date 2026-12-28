@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('my_profile') }} - ShopMate{% endblock %}
+
+{% block content %}
+
+  <!-- ============ Banner ============ -->
+  <div class="page-banner banner-profile">
+    <div class="page-banner-content">
+
+      <div class="page-banner-text">
+        <h1>{{ t('my_profile') }}</h1>
+        <p>{{ t('profile_subtitle') }}</p>
+      </div>
+
+      <span class="page-banner-icon">👤</span>
+
+    </div>
+  </div>
+
+  <div class="modern-form-wrap">
+  <form method="post" class="profile-form" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
+
+    <!-- ============ Avatar Section ============ -->
+    <div style="display: flex; align-items: center; gap: 24px; margin-bottom: 32px; background: var(--bg-elev); padding: 24px; border-radius: var(--radius-lg); border: 1px solid var(--border);">
+
+      {% if current_user.profile_image %}
+        <img src="{{ url_for('static', filename='images/profiles/' ~ current_user.profile_image) }}"
+             alt="{{ t('avatar_alt') }}"
+             style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);" />
+      {% else %}
+        <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #8b5cf6); color: white; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700;">
+          {{ current_user.full_name[0]|upper }}
+        </div>
+      {% endif %}
+
+      <div style="flex: 1;">
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">
+          {{ current_user.full_name }}
+        </h3>
+        <p style="color: var(--text-muted); font-size: 14px;">
+          {{ current_user.email }}
+        </p>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">
+          {{ t('member_since') }} {{ current_user.created_at.strftime('%d.%m.%Y') }}
+        </p>
+      </div>
+
+      <!-- Upload button -->
+      <div>
+        <label for="profile_image" class="btn btn-ghost" style="cursor: pointer; border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; display: inline-block;">
+          📷 {{ t('change_photo') }}
+        </label>
+        {{ form.profile_image(class="visually-hidden", accept="image/png,image/jpeg,image/webp") }}
+        {% for e in form.profile_image.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+
+    </div>
+
+    <!-- ============ Profile fields ============ -->
+    <div class="modern-form">
+
+      <!-- Full Name -->
+      <div class="modern-form-group full-width">
+        <label class="modern-label">{{ t('full_name') }}</label>
+        {{ form.full_name(class="modern-input") }}
+        {% for e in form.full_name.errors %}
+          <small class="modern-error">{{ te(e) }}</small>
+        {% endfor %}
+      </div>
+
+      <!-- Email Address -->
+      <div class="modern-form-group full-width">
+        <label class="modern-label">{{ t('email') }}</label>
+        {{ form.email(class="modern-input", placeholder="you@example.com") }}
+        {% for e in form.email.errors %}
+          <small class="modern-error">{{ te(e) }}</small>
+        {% endfor %}
+      </div>
+
+      <!-- Phone + Date of Birth -->
+      <div class="modern-form-row">
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('phone') }}</label>
+          {{ form.phone(class="modern-input", placeholder="+358 40 1234567", autocomplete="tel") }}
+          {% for e in form.phone.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('date_of_birth') }}</label>
+          <div style="position: relative;">
+            <input type="hidden" name="date_of_birth" id="dobValue" value="{{ form.date_of_birth.data.strftime('%Y-%m-%d') if form.date_of_birth.data else '' }}" />
+            <button type="button" id="dobButton" class="modern-input" style="width: 100%; height: 44px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+              📅 <span id="dobText">{{ form.date_of_birth.data.strftime('%d.%m.%Y') if form.date_of_birth.data else t('date_of_birth') }}</span>
+            </button>
+            <div id="dobPicker" style="display: none; position: absolute; top: 50px; left: 0; z-index: 50; width: 300px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.18);">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <button type="button" id="dobPrev" class="btn btn-ghost" style="font-size: 18px; padding: 2px 10px;">‹</button>
+                <strong id="dobTitle" style="font-size: 15px;"></strong>
+                <button type="button" id="dobNext" class="btn btn-ghost" style="font-size: 18px; padding: 2px 10px;">›</button>
+              </div>
+              <div id="dobGrid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center;"></div>
+            </div>
+          </div>
+          {% for e in form.date_of_birth.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Country + City -->
+      <div class="modern-form-row">
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('country') }}</label>
+          {{ form.country(class="modern-input", autocomplete="country-name") }}
+          {% for e in form.country.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+        <div class="modern-form-group">
+          <label class="modern-label">{{ t('city') }}</label>
+          {{ form.city(class="modern-input", autocomplete="address-level2") }}
+          {% for e in form.city.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+        </div>
+      </div>
+
+      <!-- Address -->
+      <div class="modern-form-group full-width">
+        <label class="modern-label">{{ t('address') }}</label>
+        {{ form.address(class="modern-input", rows="3", autocomplete="street-address") }}
+        {% for e in form.address.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+
+      <!-- Save button -->
+      <div class="modern-form-actions">
+        <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">
+          {{ t('save_profile') }}
+        </button>
+      </div>
+
+    </div>
+  </form>
+  </div>
+
+
+<script>
+(function () {
+  var button = document.getElementById('dobButton');
+  var picker = document.getElementById('dobPicker');
+  var grid = document.getElementById('dobGrid');
+  var title = document.getElementById('dobTitle');
+  var value = document.getElementById('dobValue');
+  var text = document.getElementById('dobText');
+  var selected = value.value ? new Date(value.value + 'T12:00:00') : null;
+  var shown = selected ? new Date(selected.getFullYear(), selected.getMonth(), 1)
+                       : new Date(new Date().getFullYear() - 25, 0, 1);
+  var locale = {en: 'en-GB', fa: 'fa', fi: 'fi-FI'}['{{ current_user.language }}'] || 'en-GB';
+  var dayNames = ['{{ t("monday")[:3] }}','{{ t("tuesday")[:3] }}','{{ t("wednesday")[:3] }}','{{ t("thursday")[:3] }}','{{ t("friday")[:3] }}','{{ t("saturday")[:3] }}','{{ t("sunday")[:3] }}'];
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function render() {
+    title.textContent = shown.toLocaleDateString(locale, {month: 'long', year: 'numeric'});
+    grid.innerHTML = '';
+    dayNames.forEach(function (name) {
+      var cell = document.createElement('div');
+      cell.textContent = name;
+      cell.style.cssText = 'font-size:11px;font-weight:700;color:var(--text-muted);padding:4px 0;';
+      grid.appendChild(cell);
+    });
+    var first = new Date(shown.getFullYear(), shown.getMonth(), 1);
+    var offset = (first.getDay() + 6) % 7;
+    var start = new Date(first); start.setDate(first.getDate() - offset);
+    for (var i = 0; i < 42; i++) {
+      (function () {
+        var d = new Date(start); d.setDate(start.getDate() + i);
+        var cell = document.createElement('button');
+        cell.type = 'button';
+        cell.textContent = d.getDate();
+        var isSelected = selected && d.toDateString() === selected.toDateString();
+        cell.style.cssText = 'border:none;border-radius:10px;padding:7px 0;cursor:pointer;font-size:13px;' +
+          (isSelected ? 'background:#6c4cf1;color:#fff;font-weight:700;'
+                      : 'background:transparent;color:' + (d.getMonth() === shown.getMonth() ? 'var(--text)' : 'var(--text-muted)') + ';');
+        cell.addEventListener('click', function () {
+          selected = d;
+          value.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+          text.textContent = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+          picker.style.display = 'none';
+          render();
+        });
+        grid.appendChild(cell);
+      })();
+    }
+  }
+
+  button.addEventListener('click', function () {
+    picker.style.display = picker.style.display === 'none' ? 'block' : 'none';
+    render();
+  });
+  document.getElementById('dobPrev').addEventListener('click', function () {
+    shown.setMonth(shown.getMonth() - 1); render();
+  });
+  document.getElementById('dobNext').addEventListener('click', function () {
+    shown.setMonth(shown.getMonth() + 1); render();
+  });
+  document.addEventListener('click', function (event) {
+    if (!picker.contains(event.target) && !button.contains(event.target)) {
+      picker.style.display = 'none';
+    }
+  });
+})();
+</script>
+
+{% endblock %}

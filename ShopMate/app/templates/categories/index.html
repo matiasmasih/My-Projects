@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('categories') }} - ShopMate{% endblock %}
+
+{% block content %}
+<div class="page-banner banner-categories">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('categories') }}</h1>
+      <p>{{ t('categories_subtitle') }}</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="page-banner-icon">📁</span>
+      <a href="{{ url_for('categories.add') }}" class="btn btn-primary">{{ t('new_category') }}</a>
+    </div>
+  </div>
+</div>
+
+{% if categories %}
+<div class="weekly-list">
+  {% for cat in categories %}
+  <div class="item-row">
+    <div class="item-info">
+      <div class="item-name">{{ cat.icon or '📁' }} {{ translate_category(cat.name) }}</div>
+    </div>
+    <div class="item-actions">
+      <a href="{{ url_for('categories.edit', cat_id=cat.id) }}" class="btn-icon" title="{{ t('edit') }}">✏️</a>
+      <form method="post" action="{{ url_for('categories.delete', cat_id=cat.id) }}"
+            onsubmit="return confirm({{ t('confirm_delete')|tojson }});" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn-icon" title="{{ t('delete') }}">🗑️</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📁</div>
+  <h2>{{ t('no_categories_yet') }}</h2>
+  <p>{{ t('categories_empty_hint') }}</p>
+  <a href="{{ url_for('categories.add') }}" class="btn btn-primary">{{ t('create_first_category') }}</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('weekly_add_item' if mode == 'add' else 'weekly_edit_item') }} - ShopMate{% endblock %}
+
+{% block content %}
+<div class="page-banner banner-weekly">
+  <div class="page-banner-content">
+    <div class="page-banner-text">
+      <h1>{{ t('weekly_add_item' if mode == 'add' else 'weekly_edit_item') }}</h1>
+      <p>{{ t('weekly_shopping') }}</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="page-banner-icon">🛒</span>
+      <a href="{{ url_for('weekly.index') }}" class="btn btn-primary">← {{ t('back') }}</a>
+    </div>
+  </div>
+</div>
+
+  <!-- Budget info banner -->
+  {% if budget and budget.state != 'none' %}
+  <div style="max-width: 720px; margin: 0 auto 24px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <span style="font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+        💰 {{ t('weekly_budget') }}
+      </span>
+      <span style="font-size: 14px; font-weight: 700; color: {% if budget.state == 'over' %}var(--danger){% elif budget.state == 'warning' %}var(--warning){% else %}var(--primary){% endif %};">
+        {{ budget.percent }}%
+      </span>
+    </div>
+
+    <div style="width: 100%; height: 10px; background: var(--bg-soft); border-radius: 10px; overflow: hidden; margin-bottom: 8px;">
+      <div style="height: 100%; width: {{ budget.percent }}%; background: {% if budget.state == 'over' %}var(--danger){% elif budget.state == 'warning' %}var(--warning){% else %}linear-gradient(90deg, #10b981, #34d399){% endif %}; border-radius: 10px;"></div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;">
+      <span>{{ t('spent') }}: <strong style="color: var(--text);">{{ format_price(budget.total, current_user.currency) }}</strong></span>
+      <span>{{ t('budget') }}: <strong style="color: var(--text);">{{ format_price(budget.budget, current_user.currency) }}</strong></span>
+      <span>
+        {% if budget.over %}
+         <strong style="color: var(--danger);">{{ t('over_budget') }}: {{ format_price(-budget.remaining, current_user.currency) }}</strong>
+        {% else %}
+         {{ t('remaining') }}: <strong style="color: var(--success);">{{ format_price(budget.remaining, current_user.currency) }}</strong>
+        {% endif %}
+      </span>
+    </div>
+
+  </div>
+  {% endif %}
+
+<div class="modern-form-wrap">
+  <form method="post" class="modern-form">
+    {{ form.hidden_tag() }}
+
+    <div class="modern-form-group full-width">
+      <label class="modern-label">
+        <span class="label-icon">🏷️</span>
+        {{ t('item_name') }}
+      </label>
+      {{ form.name(class="modern-input", placeholder=t('item_name')) }}
+      {% for e in form.name.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+    </div>
+
+    <div class="modern-form-row">
+      <div class="modern-form-group">
+        <label class="modern-label">🔢 {{ t('quantity') }}</label>
+        {{ form.quantity(class="modern-input", step="0.01", min="0.01") }}
+        {% for e in form.quantity.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+      <div class="modern-form-group">
+        <label class="modern-label">📏 {{ t('unit') }}</label>
+        {{ form.unit(class="modern-input") }}
+        {% for e in form.unit.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+    </div>
+
+    <div class="modern-form-row">
+      <div class="modern-form-group">
+        <label class="modern-label">💶 {{ t('estimated_price') }}</label>
+        {{ form.estimated_price(class="modern-input", step="0.01", min="0", placeholder="0.00") }}
+        {% for e in form.estimated_price.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+      <div class="modern-form-group">
+        <label class="modern-label">📁 {{ t('category') }}</label>
+        {{ form.category_id(class="modern-input") }}
+        {% for e in form.category_id.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      </div>
+    </div>
+
+    <div class="modern-form-group full-width">
+      <label class="modern-label">📷 {{ t('barcode') }}</label>
+      <div style="display:flex; gap:10px;">
+        {{ form.barcode(class="modern-input", placeholder=t('barcode'), style="flex:1;") }}
+        <button type="button" id="scanBarcodeBtn" class="btn btn-primary" style="white-space:nowrap;">
+          📷 {{ t('scan_barcode') }}
+        </button>
+      </div>
+      {% for e in form.barcode.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+      <div id="barcodeScanner" style="display:none; margin-top:12px;">
+        <video id="barcodeVideo" autoplay playsinline style="width:100%; max-height:320px; border-radius:12px; background:#000;"></video>
+        <button type="button" id="stopScanBtn" class="btn btn-ghost" style="margin-top:10px;">{{ t('stop_scan') }}</button>
+      </div>
+      <small id="barcodeMessage" style="display:none; color:var(--text-muted); margin-top:8px;"></small>
+    </div>
+
+    <div class="modern-form-group full-width">
+      <label class="modern-label">📝 {{ t('notes') }}</label>
+      {{ form.notes(class="modern-input", rows="3") }}
+      {% for e in form.notes.errors %}<small class="modern-error">{{ te(e) }}</small>{% endfor %}
+    </div>
+
+    <div class="modern-form-actions">
+      <a href="{{ url_for('weekly.index') }}" class="btn btn-ghost">{{ t('cancel') }}</a>
+      <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">
+        {{ t('weekly_save_item') }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var scanBtn = document.getElementById('scanBarcodeBtn');
+  var stopBtn = document.getElementById('stopScanBtn');
+  var scannerBox = document.getElementById('barcodeScanner');
+  var video = document.getElementById('barcodeVideo');
+  var message = document.getElementById('barcodeMessage');
+  var barcodeInput = document.getElementById('barcode');
+  var stream = null;
+  var scanning = false;
+
+  function showMessage(text) {
+    message.textContent = text;
+    message.style.display = text ? 'block' : 'none';
+  }
+
+  function stopScan() {
+    scanning = false;
+    if (stream) {
+      stream.getTracks().forEach(function (track) { track.stop(); });
+      stream = null;
+    }
+    scannerBox.style.display = 'none';
+  }
+
+  function fillFromItem(item) {
+    if (item.name) document.getElementById('name').value = item.name;
+    if (item.quantity) document.getElementById('quantity').value = item.quantity;
+    if (item.unit) document.getElementById('unit').value = item.unit;
+    if (item.estimated_price !== null && item.estimated_price !== undefined) {
+      document.getElementById('estimated_price').value = item.estimated_price;
+    }
+    if (item.category_id !== undefined) {
+      document.getElementById('category_id').value = item.category_id;
+    }
+    if (item.notes) document.getElementById('notes').value = item.notes;
+  }
+
+  function lookupBarcode(code) {
+    barcodeInput.value = code;
+    var csrf = document.querySelector('input[name="csrf_token"]');
+    var body = new FormData();
+    body.append('barcode', code);
+    if (csrf) body.append('csrf_token', csrf.value);
+
+    fetch('{{ url_for("weekly.barcode_lookup") }}', { method: 'POST', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.found) {
+          fillFromItem(data);
+          showMessage('');
+          return;
+        }
+        // Not in your items yet: try Open Food Facts
+        return fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json')
+          .then(function (r) { return r.json(); })
+          .then(function (off) {
+            if (off && off.status === 1 && off.product) {
+              var name = off.product.product_name || off.product.generic_name || '';
+              if (name) {
+                document.getElementById('name').value = name;
+                showMessage('');
+                return;
+              }
+            }
+            showMessage('{{ t("barcode_not_found") }}');
+          });
+      })
+      .catch(function () {
+        showMessage('{{ t("barcode_not_found") }}');
+      });
+  }
+
+  barcodeInput.addEventListener('change', function () {
+    var code = barcodeInput.value.trim();
+    if (code) lookupBarcode(code);
+  });
+
+  stopBtn.addEventListener('click', stopScan);
+
+  scanBtn.addEventListener('click', function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMessage('{{ t("barcode_not_found") }}');
+      return;
+    }
+    scannerBox.style.display = 'block';
+    showMessage('');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(function (s) {
+        stream = s;
+        video.srcObject = s;
+        scanning = true;
+
+        if (!('BarcodeDetector' in window)) {
+          showMessage('{{ t("barcode_not_found") }}');
+          return;
+        }
+        var detector = new BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
+        });
+        function detect() {
+          if (!scanning) return;
+          detector.detect(video)
+            .then(function (codes) {
+              if (codes && codes.length) {
+                var code = codes[0].rawValue;
+                stopScan();
+                lookupBarcode(code);
+              } else {
+                requestAnimationFrame(detect);
+              }
+            })
+            .catch(function () {
+              if (scanning) requestAnimationFrame(detect);
+            });
+        }
+        detect();
+      })
+      .catch(function () {
+        scannerBox.style.display = 'none';
+        showMessage('{{ t("barcode_not_found") }}');
+      });
+  });
+})();
+</script>
+{% endblock %}

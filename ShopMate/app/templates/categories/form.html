@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  {{ t('update_category' if mode == 'edit' else 'add_new_category') }} - ShopMate
+{% endblock %}
+
+{% block content %}
+
+  <!-- ============ Banner ============ -->
+  <div class="page-banner banner-categories">
+    <div class="page-banner-content">
+
+      <div class="page-banner-text">
+        <h1>{{ t('update_category' if mode == 'edit' else 'add_new_category') }}</h1>
+        <p>{{ t('categories_subtitle') }}</p>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:16px;">
+        <span class="page-banner-icon">📁</span>
+        <a href="{{ url_for('categories.index') }}" class="btn btn-primary">
+          ← {{ t('back') }}
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============ Form ============ -->
+  <div class="modern-form-wrap">
+    <form method="post" class="modern-form">
+      {{ form.hidden_tag() }}
+
+      <!-- Category Name -->
+      <div class="modern-form-group full-width">
+        <label for="name" class="modern-label">
+          <span class="label-icon">🏷️</span>
+          {{ t('category_name') }}
+        </label>
+        {{ form.name(class="modern-input", placeholder=t('category_name')) }}
+        {% for e in form.name.errors %}
+          <small class="modern-error">{{ te(e) }}</small>
+        {% endfor %}
+      </div>
+
+      <!-- Icon picker -->
+      <div class="modern-form-group full-width">
+        <label for="icon" class="modern-label">
+          <span class="label-icon">🎨</span>
+          {{ t('icon') }}
+        </label>
+
+        <div class="emoji-input-wrap">
+          <input type="text" name="icon" id="icon" class="modern-input"
+                 value="{{ form.icon.data or '' }}"
+                 placeholder="..."
+                 readonly />
+          <button type="button" id="openEmojiModal" class="emoji-toggle-btn" title="{{ t('pick_emoji') }}" aria-label="{{ t('pick_emoji') }}">
+            <span id="emojiPreview">{{ form.icon.data or '📁' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="modern-form-actions">
+        <a href="{{ url_for('categories.index') }}" class="btn btn-ghost">
+          {{ t('cancel') }}
+        </a>
+        <button type="submit" class="btn btn-primary">
+          {{ t('update_category' if mode == 'edit' else 'save_category') }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ============ Emoji Modal ============ -->
+  <div id="emojiModal" class="emoji-modal" style="display: none;">
+    <div class="emoji-modal-content">
+
+      <div class="emoji-modal-header">
+        <h3>{{ t('pick_emoji') }}</h3>
+        <button type="button" id="closeEmojiModal" class="emoji-modal-close" aria-label="{{ t('close') }}">✕</button>
+      </div>
+
+      <div class="emoji-modal-body">
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+
+    </div>
+  </div>
+
+
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    var EMOJIS = [
+      '📁','📂','🏷️','🛍️','🛒','💳','💰','🎁','🎀','📦',
+      '🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝',
+      '🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🫑','🌽','🥕','🧄','🧅','🥔','🍠','🍄',
+      '🍞','🥖','🥐','🥯','🥨','🧀','🥚','🍳','🧈','🥞','🧇',
+      '🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🥪','🥙','🌮','🌯','🥗','🥘',
+      '🍝','🍜','🍲','🍛','🍣','🍱','🥟','🍤','🍙','🍚','🍘','🍥','🥠','🍢','🍡',
+      '🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿','🍩','🍪',
+      '🌰','🥜','🍯','🥛','🧃','🥤','🧋','☕','🍵','🍶','🍾','🧊','💧',
+      '🧴','🧼','🧻','🧹','🧺','🧽','🧯','🪣','🪒','🧷','🧵','🪡',
+      '💊','💉','🩹','🩺','🦷','🦴','💄','💅','👓','🕶️',
+      '👶','🍼','🐾','🐕','🐈','🐦',
+      '🥄','🍴','🍽️','🥣','🥡','🥢','🧂','🫖','🫙','🔪'
+    ];
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var modal = document.getElementById('emojiModal');
+      var openBtn = document.getElementById('openEmojiModal');
+      var closeBtn = document.getElementById('closeEmojiModal');
+      var grid = document.getElementById('emojiGrid');
+      var input = document.getElementById('icon');
+      var preview = document.getElementById('emojiPreview');
+
+      // Render emojis (unique)
+      var uniqueEmojis = [...new Set(EMOJIS)];
+      grid.innerHTML = '';
+      uniqueEmojis.forEach(function (emoji) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'emoji-item';
+        btn.textContent = emoji;
+        btn.addEventListener('click', function () {
+          input.value = emoji;
+          preview.textContent = emoji;
+          modal.style.display = 'none';
+        });
+        grid.appendChild(btn);
+      });
+
+      // Open modal
+      openBtn.addEventListener('click', function () {
+        modal.style.display = 'flex';
+      });
+
+      // Close modal
+      closeBtn.addEventListener('click', function () {
+        modal.style.display = 'none';
+      });
+
+      // Close when clicking backdrop
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) {
+          modal.style.display = 'none';
+        }
+      });
+    });
+  </script>
+{% endblock %}
