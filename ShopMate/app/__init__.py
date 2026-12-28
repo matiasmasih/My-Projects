@@ -138,6 +138,11 @@ def create_app(config_name=None):
                 target = _safe_next_url(ref.path)
         return redirect(target or url_for("index"))
 
+
+    @app.route("/sw.js")
+    def service_worker():
+        return app.send_static_file("sw.js")
+
     @app.route("/health")
     def health():
         from config.database import query_one
